@@ -2,7 +2,7 @@
 
 Versione **2.0.0** — neve sul desktop Linux, con Babbo Natale che passa con slitta e renne.
 
-![Neve e Babbo Natale](screenshots/neve.png)
+![Neve e Babbo Natale](screenshots/neve-3d.png)
 
 - La neve cade su tutti i monitor, si accumula in basso e si scioglie lentamente.
 - Babbo Natale passa ogni 20–45 secondi con traiettoria casuale, in 3D: saluta, sbatte le palpebre e lascia una scia di stelle; le renne galoppano con i nasi luminosi che cambiano colore.
