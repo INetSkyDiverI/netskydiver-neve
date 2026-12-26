@@ -18,7 +18,7 @@ from gi.repository import Gdk, GdkX11, GLib, Gtk
 FLAKES = 100          # per monitor
 FPS = 15
 COLUMN = 3            # larghezza in pixel di ogni punto del manto
-SETTLE = 90           # quanta neve lascia un fiocco (pixel x punto)
+SETTLE = 68           # quanta neve lascia un fiocco (pixel x punto)
 PILE_EVERY = 8        # il manto si ridisegna ogni tot fotogrammi della neve
 MELT_SECONDS = 130    # più è alto, più lentamente si scioglie
 MAX_DEPTH = 70        # spessore massimo del manto in pixel
@@ -118,7 +118,7 @@ class Snow(Layer):
         GLib.timeout_add(1000 // FPS, self.tick)
 
     def new_flake(self, y=-8):
-        size = random.choice((2, 2, 2, 3, 3, 4, 5))
+        size = random.choice((3, 3, 3, 4, 4, 5, 7))
         return [random.uniform(0, self.width), y, size,
                 size * random.uniform(.5, .8), random.uniform(0, math.tau)]
 
