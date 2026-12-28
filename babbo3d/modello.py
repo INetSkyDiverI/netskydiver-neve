@@ -319,7 +319,7 @@ tube([(800, 800, -.55, 19), (780, 778, -.55, 17), (776, 756, -.55, 16)], RED, ar
 HIND_LEN = (50, 48, 40)                   # coscia, gamba, stinco
 HOOF_LEN = 24
 REAR = []                                 # zampe posteriori di ogni renna
-HIP_SINK = (-.22, .30)                    # quanto l'anca (lontana, vicina) affonda nel corpo
+HIP_SINK = (-.22, .06)                    # quanto l'anca (lontana, vicina) affonda nel corpo
 DEPTH = [0.0]                             # profondita' della renna in lavorazione
 
 
@@ -344,7 +344,8 @@ def hind_leg(root, hip, radii, mat):
     hoof = tube([(*pts[-1], 14), (*toe, 19)], HOOF, root, caps=False)
     caps = [ball(*p, r, r, m, root) for p, r, m in
             ((pts[0], radii[0], mat), (pts[-1], 14, HOOF), (toe, 19, HOOF))]
-    return skin, hoof, caps
+    thigh = ball(hip[0], hip[1], hip[2], radii[0] + 3, 47, mat, root, rd=radii[0] - 3)
+    return skin, hoof, caps, thigh
 
 
 def reindeer(i, ox, oy, d):
@@ -362,7 +363,7 @@ def reindeer(i, ox, oy, d):
     B(1050, 1222, 0, 70, 66, FUR, root, rd=55)
     T([(1190, 1225, 0, 58), (1215, 1155, 0, 45), (1225, 1090, 0, 42)], FUR, root)
     B(1232, 1197, -.40, 30, 78, FUR_L, root, rd=22, tilt=14)
-    B(1115, 1268, -.30, 72, 22, FUR_L, root, rd=35, tilt=5)
+    B(1138, 1268, -.30, 48, 21, FUR_L, root, rd=35, tilt=5)
     T([(1040, 1182, 0, 27), (1020, 1148, 0, 22), (1008, 1122, 0, 8)], FUR_L, root)
 
     B(1232, 1045, -.05, 76, 68, FUR, head, rd=60)                          # testa
@@ -526,7 +527,7 @@ for f in range(N + 1):
                 above = -angle
         origin = Vector(root['w'])
         DEPTH[0] = root['w'][1]
-        for hip, lag, (skin, hoof, caps) in REAR[i]:
+        for hip, lag, (skin, hoof, caps, thigh) in REAR[i]:
             # il corpo beccheggia: lo si compensa per tenere giusti gli angoli a terra
             pts, toe = hind_points(hip, [a + pitch for a in pose(HIND, phase + lag)])
             for obj, line in ((skin, pts), (hoof, [pts[-1], toe])):
@@ -538,6 +539,10 @@ for f in range(N + 1):
                         bp.keyframe_insert(attr, frame=f)
             for cap, xyd in zip(caps, (pts[0], pts[-1], toe)):
                 key(cap, f, loc=V(*xyd) - origin)
+            # centrata poco sotto l'anca, lungo il primo osso
+            (x0, y0, d0), (x1, y1, d1) = pts[0], pts[1]
+            swing = math.atan2(x1 - x0, y1 - y0)
+            key(thigh, f, loc=V(x0 + 18 * math.sin(swing), y0 + 18 * math.cos(swing), d1) - origin, rot=-swing)
         bsdf = next(n for n in nose.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         color = (*NOSE_COLORS[color_at(f, i)], 1)
         for socket, value in (('Base Color', color), ('Emission', color),

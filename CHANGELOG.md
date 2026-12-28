@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 — 28 dicembre 2026
+
+- Zampe posteriori di nuovo attaccate al corpo: aggiunta la coscia che si muove con la zampa e accorciata la macchia chiara della pancia, che passava davanti.
+
 ## 2.0.1 — 28 dicembre 2026
 
 - Zampe posteriori delle renne rifatte: un'unica zampa che si piega, senza giunture che sembravano spezzate durante il galoppo.
