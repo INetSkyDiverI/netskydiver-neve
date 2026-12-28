@@ -316,6 +316,37 @@ tube([(800, 800, -.55, 19), (780, 778, -.55, 17), (776, 756, -.55, 16)], RED, ar
 # ------------------------------------------------------------------ renne
 
 
+HIND_LEN = (50, 48, 40)                   # coscia, gamba, stinco
+HOOF_LEN = 24
+REAR = []                                 # zampe posteriori di ogni renna
+HIP_SINK = (-.22, .30)                    # quanto l'anca (lontana, vicina) affonda nel corpo
+DEPTH = [0.0]                             # profondita' della renna in lavorazione
+
+
+def hind_points(hip, angles):
+    """Anca, ginocchio, garretto e nodello dagli angoli (dalla verticale, avanti = positivo)."""
+    pts = [hip]
+    for length, angle in zip(HIND_LEN, angles):
+        a = math.radians(angle)
+        x, y, d = pts[-1]
+        pts.append((x + length * math.sin(a), y + length * math.cos(a), d))
+    x, y, d = pts[-1]
+    a = math.radians(angles[-1])
+    hx, hy, hd = hip
+    pts[0] = (hx, hy - 6, hd + HIP_SINK[0 if hd > DEPTH[0] else 1])
+    return pts, (x + HOOF_LEN * math.sin(a), y + HOOF_LEN * math.cos(a), d)
+
+
+def hind_leg(root, hip, radii, mat):
+    """Una sola zampa morbida, senza giunture separate: si piega come un arto vero."""
+    pts, toe = hind_points(hip, (-14, -48, -20))
+    skin = tube([(*p, r) for p, r in zip(pts, radii)], mat, root, caps=False)
+    hoof = tube([(*pts[-1], 14), (*toe, 19)], HOOF, root, caps=False)
+    caps = [ball(*p, r, r, m, root) for p, r, m in
+            ((pts[0], radii[0], mat), (pts[-1], 14, HOOF), (toe, 19, HOOF))]
+    return skin, hoof, caps
+
+
 def reindeer(i, ox, oy, d):
     root = empty('renna%d' % i, V(1150 + ox, 1220 + oy, d))
     head = empty('testa%d' % i, V(1220 + ox, 1100 + oy, d), root)
@@ -358,10 +389,15 @@ def reindeer(i, ox, oy, d):
     T([(1165, 1150, -.45, 13), (1126, 1190, -.62, 17), (1140, 1262, -.62, 17), (1185, 1292, -.3, 14),
        (1190, 1250, .55, 12), (1172, 1170, .5, 12)], RED_D, root, closed=True)
 
+    rear = []
+    DEPTH[0] = d
+    for hip, radii, q, lag, mat in (((1066, 1232), (31, 19, 13.5, 12.5), .34, .7, FUR_D),
+                                    ((1066, 1238), (35, 21, 15, 14), -.40, 0, FUR)):
+        start = (hip[0] + ox, hip[1] + oy, d + q)
+        rear.append((start, lag, hind_leg(root, start, radii, mat)))
+    REAR.append(rear)
     legs = []
     for name, hip, lengths, radii, q, lag, mat in (
-            ('pl', (1066, 1232), (50, 48, 40), (33, 21, 15, 13), .34, .7, FUR_D),
-            ('pv', (1066, 1238), (50, 48, 40), (37, 22, 16, 14), -.40, 0, FUR),
             ('al', (1196, 1240), (60, 58), (28, 18, 14), .34, .7, FUR_D),
             ('av', (1204, 1244), (60, 58), (31, 19, 15), -.42, 0, FUR)):
         hx, hy = hip
@@ -372,7 +408,7 @@ def reindeer(i, ox, oy, d):
             joints.append(j)
             parent, y = j, y + length
         T([(hx, y, q, 17), (hx + 2, y + 24, q, 20)], HOOF, parent)
-        legs.append((joints, lag, name[0] == 'a'))
+        legs.append((joints, lag))
     return root, head, legs, nose
 
 
@@ -442,9 +478,9 @@ def key(o, f, loc=None, rot=None):
 
 
 # galoppo in otto pose: angoli dalla verticale, positivo = in avanti
-FORE = ((58, 66), (34, 24), (4, -4), (-30, -34), (-28, -104), (6, -122), (38, -80), (56, 10))
-HIND = ((-52, -82, -62), (-30, -98, -44), (8, -82, -6), (50, -26, 36),
-        (52, -12, 30), (26, -46, 6), (-12, -60, -22), (-44, -72, -48))
+FORE = ((58, 66), (34, 24), (4, -4), (-30, -34), (-24, -86), (8, -98), (38, -80), (56, 10))
+HIND = ((-38, -68, -52), (-20, -66, -38), (8, -46, -12), (32, -14, 16),
+        (34, -8, 14), (18, -28, 0), (-8, -46, -20), (-30, -60, -42))
 
 
 def pose(keys, phase):
@@ -483,11 +519,25 @@ for f in range(N + 1):
         move.append(bob)
         key(root, f, loc=base[root] + bob, rot=math.radians(pitch))
         key(head, f, rot=math.radians(4 * math.sin(turn + .9) - pitch * .5))
-        for joints, lag, front in legs:
+        for joints, lag in legs:
             above = pitch                        # rotazione gia' ereditata
-            for joint, angle in zip(joints, pose(FORE if front else HIND, phase + lag)):
+            for joint, angle in zip(joints, pose(FORE, phase + lag)):
                 key(joint, f, rot=math.radians(-angle - above))
                 above = -angle
+        origin = Vector(root['w'])
+        DEPTH[0] = root['w'][1]
+        for hip, lag, (skin, hoof, caps) in REAR[i]:
+            # il corpo beccheggia: lo si compensa per tenere giusti gli angoli a terra
+            pts, toe = hind_points(hip, [a + pitch for a in pose(HIND, phase + lag)])
+            for obj, line in ((skin, pts), (hoof, [pts[-1], toe])):
+                for bp, xyd in zip(obj.data.splines[0].bezier_points, line):
+                    bp.co = V(*xyd)
+                    bp.handle_left_type = bp.handle_right_type = 'AUTO'
+                for bp in obj.data.splines[0].bezier_points:
+                    for attr in ('co', 'handle_left', 'handle_right'):
+                        bp.keyframe_insert(attr, frame=f)
+            for cap, xyd in zip(caps, (pts[0], pts[-1], toe)):
+                key(cap, f, loc=V(*xyd) - origin)
         bsdf = next(n for n in nose.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         color = (*NOSE_COLORS[color_at(f, i)], 1)
         for socket, value in (('Base Color', color), ('Emission', color),

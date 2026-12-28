@@ -1,6 +1,6 @@
 # NetSkyDiver Neve
 
-Versione **2.0.0** — neve sul desktop Linux, con Babbo Natale che passa con slitta e renne.
+Versione **2.0.1** — neve sul desktop Linux, con Babbo Natale che passa con slitta e renne.
 
 ![Neve e Babbo Natale](screenshots/neve-3d.png)
 

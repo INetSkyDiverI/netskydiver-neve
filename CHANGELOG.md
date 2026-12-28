@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 28 dicembre 2026
+
+- Zampe posteriori delle renne rifatte: un'unica zampa che si piega, senza giunture che sembravano spezzate durante il galoppo.
+- Galoppo più naturale; gli zoccoli anteriori non incrociano più le zampe dietro.
+
 ## 2.0.0 — 26 dicembre 2026
 
 - Babbo Natale, slitta, regali e renne in 3D (modello Blender, fotogrammi già pronti).
